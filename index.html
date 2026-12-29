@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#1E3A5F" />
+<title>Daily Sales &amp; Expense Tracker</title>
+<style>
+  :root {
+    --primary: #1E3A5F;
+    --primary-light: #2C5E8A;
+    --primary-soft: #E8EEF5;
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --surface-alt: #F8FAFC;
+    --border: #CBD5E1;
+    --border-light: #E2E8F0;
+    --text: #0F172A;
+    --text-muted: #475569;
+    --sales-bg: #DCFCE7;
+    --sales-fg: #166534;
+    --exp-bg: #FEE2E2;
+    --exp-fg: #991B1B;
+    --example-bg: #FFFBEB;
+    --example-fg: #92400E;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.14);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* Header */
+  .app-header {
+    background: var(--primary);
+    color: #FFFFFF;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  }
+  .header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand p {
+    margin: 0;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  /* Desktop Nav */
+  .desktop-nav {
+    display: none;
+    gap: 4px;
+  }
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.82);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+  .nav-btn.active { background: #FFFFFF; color: var(--primary); }
+
+  /* Main Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 14px 88px;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.18s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Banner */
+  .example-banner {
+    background: var(--example-bg);
+    border: 1px solid #FDE68A;
+    color: var(--example-fg);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    border-top: 3px solid var(--primary-light);
+  }
+  .kpi-card.sales { border-top-color: var(--sales-fg); }
+  .kpi-card.expense { border-top-color: var(--exp-fg); }
+  .kpi-card.profit { border-top-color: var(--primary); }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .kpi-card.sales .kpi-value { color: var(--sales-fg); }
+  .kpi-card.expense .kpi-value { color: var(--exp-fg); }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* Cards & Grid */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--surface-alt);
+  }
+  .card-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .card-body { padding: 14px; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: var(--primary);
+    color: #FFFFFF;
+    font-weight: 600;
+    padding: 9px 10px;
+    text-align: left;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+  }
+  tbody tr:nth-child(even) { background: var(--surface-alt); }
+  tbody tr.example-row { background: var(--example-bg) !important; color: var(--text-muted); font-style: italic; }
+  tfoot td {
+    background: var(--primary-soft);
+    font-weight: 700;
+    color: var(--primary);
+    border-top: 2px solid var(--primary);
+    border-bottom: none;
+  }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .center { text-align: center; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-sales { background: var(--sales-bg); color: var(--sales-fg); }
+  .badge-expense { background: var(--exp-bg); color: var(--exp-fg); }
+  .badge-mode { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+
+  /* Share progress bar */
+  .bar-bg {
+    width: 100%;
+    min-width: 60px;
+    height: 6px;
+    background: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .bar-fill-sales { height: 100%; background: var(--sales-fg); border-radius: 999px; }
+  .bar-fill-exp { height: 100%; background: var(--exp-fg); border-radius: 999px; }
+
+  /* Controls & Inputs */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: opacity 0.15s, background 0.15s, transform 0.08s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #FFFFFF; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-sales { background: var(--sales-fg); color: #FFFFFF; }
+  .btn-expense { background: var(--exp-fg); color: #FFFFFF; }
+  .btn-outline { background: #FFFFFF; color: var(--primary); border-color: var(--border); }
+  .btn-outline:hover { background: var(--primary-soft); }
+  .btn-danger { background: var(--exp-bg); color: var(--exp-fg); border-color: #FECACA; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-icon:hover { background: var(--primary-soft); color: var(--primary); }
+  .btn-icon.del:hover { background: var(--exp-bg); color: var(--exp-fg); }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: #FFFFFF;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(44, 94, 138, 0.14);
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .filter-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-light);
+    background: #FFFFFF;
+  }
+  .filter-bar .search-wrap { grid-column: 1 / -1; }
+
+  /* Quick Add Strip on Mobile / Desktop */
+  .live-totals {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--primary-soft);
+    border-bottom: 1px solid var(--border-light);
+    text-align: center;
+  }
+  .live-totals .lbl { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+  .live-totals .val { font-size: 13.5px; font-weight: 800; margin-top: 2px; }
+
+  /* Chart Container */
+  .chart-box {
+    width: 100%;
+    height: 250px;
+    position: relative;
+  }
+  .chart-box canvas { width: 100%; height: 100%; display: block; }
+  .chart-legend {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* Category List Chips */
+  .chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .chip button {
+    border: none;
+    background: rgba(30, 58, 95, 0.14);
+    color: var(--primary);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .chip button:hover { background: var(--exp-fg); color: #FFFFFF; }
+  .add-row { display: flex; gap: 8px; }
+  .add-row input { flex: 1; }
+
+  /* Bottom Navigation (Mobile / APK) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #FFFFFF;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 40;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
+  }
+  .bnav-btn {
+    background: none;
+    border: none;
+    padding: 8px 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .bnav-btn.active { color: var(--primary); }
+  .bnav-btn svg { width: 20px; height: 20px; }
+
+  /* Floating Action Button */
+  .fab {
+    position: fixed;
+    right: 16px;
+    bottom: 72px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    box-shadow: 0 6px 18px rgba(30, 58, 95, 0.36);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 45;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .fab:hover { background: var(--primary-light); transform: scale(1.05); }
+  .fab:active { transform: scale(0.95); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    padding: 0;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #FFFFFF;
+    width: 100%;
+    max-width: 520px;
+    border-radius: 18px 18px 0 0;
+    box-shadow: var(--shadow-lg);
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: slideUp 0.2s ease-out;
+  }
+  @keyframes slideUp { from { transform: translateY(30px); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
+  .modal-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: #FFFFFF;
+    z-index: 2;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; color: var(--primary); }
+  .modal-body { padding: 16px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-full { grid-column: 1 / -1; }
+  .type-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .type-opt {
+    padding: 10px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    font-weight: 700;
+    cursor: pointer;
+    background: #FFFFFF;
+    color: var(--text-muted);
+  }
+  .type-opt.selected-sales { background: var(--sales-bg); border-color: var(--sales-fg); color: var(--sales-fg); }
+  .type-opt.selected-expense { background: var(--exp-bg); border-color: var(--exp-fg); color: var(--exp-fg); }
+  .modal-foot {
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* AppLock Overlay */
+  .applock-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(160deg, #0F233D 0%, #1E3A5F 55%, #2C5E8A 100%);
+    color: #FFFFFF;
+    z-index: 500;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .applock-overlay.open { display: flex; }
+  .lock-card {
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+  }
+  .lock-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lock-card h2 { margin: 0 0 4px; font-size: 20px; }
+  .lock-card p { margin: 0 0 20px; font-size: 13px; color: rgba(255, 255, 255, 0.78); }
+  .pin-dots {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .pin-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    transition: background 0.12s, transform 0.12s;
+  }
+  .pin-dot.filled { background: #FFFFFF; border-color: #FFFFFF; transform: scale(1.1); }
+  .pin-dot.error { border-color: #FCA5A5; background: #EF4444; }
+  .pin-error-msg {
+    min-height: 18px;
+    font-size: 12px;
+    color: #FECACA;
+    margin-bottom: 12px;
+  }
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 260px;
+    margin: 0 auto;
+  }
+  .numpad button {
+    height: 58px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+    font-size: 21px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.08s;
+  }
+  .numpad button:active { background: rgba(255, 255, 255, 0.28); transform: scale(0.95); }
+  .numpad button.util { font-size: 13px; background: transparent; border-color: transparent; color: rgba(255, 255, 255, 0.85); }
+  .lock-hint {
+    margin-top: 18px;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  /* Inline party select + plus button */
+  .input-with-btn {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .input-with-btn select { flex: 1; min-width: 0; }
+  .btn-plus {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    flex-shrink: 0;
+    font-size: 20px;
+    line-height: 1;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-plus:hover { background: var(--primary-light); }
+  .inline-add-box {
+    display: none;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .inline-add-box.open { display: flex; }
+
+  /* Setting Toggle Rows */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .setting-row:last-of-type { border-bottom: none; }
+  .setting-info strong { display: block; font-size: 13.5px; color: var(--text); }
+  .setting-info span { display: block; font-size: 12px; color: var(--text-muted); }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: #CBD5E1;
+    border-radius: 999px;
+    transition: background 0.18s;
+  }
+  .slider:before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    transition: transform 0.18s;
+  }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
+
+  /* Footer */
+  .app-footer {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 14px 96px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-light);
+  }
+  .app-footer strong { color: var(--primary); }
+  @media (min-width: 768px) {
+    .app-footer { padding: 18px 20px 30px; }
+    .container { padding-bottom: 20px; }
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 78px;
+    transform: translateX(-50%) translateY(20px);
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+  }
+  .backup-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .month-row-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .month-row-input input[type="month"] { width: auto; min-width: 155px; }
+
+  /* Responsive Desktop */
+  @media (min-width: 768px) {
+    .desktop-nav { display: flex; }
+    .bottom-nav { display: none; }
+    .container { padding: 20px 20px 40px; }
+    .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .kpi-value { font-size: 22px; }
+    .two-col { grid-template-columns: 1fr 1fr; }
+    .two-col-asym { grid-template-columns: 1.55fr 1fr; }
+    .filter-bar { grid-template-columns: 1.5fr 1fr 1fr 1fr; }
+    .filter-bar .search-wrap { grid-column: auto; }
+    .fab { bottom: 24px; right: 24px; }
+    .toast { bottom: 24px; }
+    .modal-backdrop { align-items: center; padding: 16px; }
+    .modal { border-radius: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      </div>
+      <div>
+        <h1>Daily Sales &amp; Expense</h1>
+        <p>Offline-ready • Auto-saved on device</p>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <button type="button" class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button type="button" class="nav-btn" data-tab="log">Daily Log</button>
+        <button type="button" class="nav-btn" data-tab="monthly">Monthly</button>
+        <button type="button" class="nav-btn" data-tab="settings">Categories &amp; Backup</button>
+      </nav>
+      <button type="button" class="nav-btn" id="btnLockNow" title="Lock App" aria-label="Lock App" style="background:rgba(255,255,255,0.14); color:#FFFFFF; padding:7px 10px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- TAB 1: DASHBOARD -->
+  <section id="tab-dashboard" class="tab-panel active">
+    <div id="exampleBanner" class="example-banner" style="display:none;">
+      <span>Showing 1 sample <strong>[Example]</strong> entry so you can preview how totals and charts work.</span>
+      <button type="button" class="btn btn-outline btn-sm" id="btnClearExampleDash">Clear Example</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card sales">
+        <div class="kpi-label">Total Sales</div>
+        <div class="kpi-value" id="kpiSales">₹0.00</div>
+        <div class="kpi-sub" id="kpiSalesCount">0 sales entries</div>
+      </div>
+      <div class="kpi-card expense">
+        <div class="kpi-label">Total Expenses</div>
+        <div class="kpi-value" id="kpiExpenses">₹0.00</div>
+        <div class="kpi-sub" id="kpiExpCount">0 expense entries</div>
+      </div>
+      <div class="kpi-card profit">
+        <div class="kpi-label">Net Profit / (Loss)</div>
+        <div class="kpi-value" id="kpiProfit">₹0.00</div>
+        <div class="kpi-sub">Sales minus Expenses</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Profit Margin</div>
+        <div class="kpi-value" id="kpiMargin">0.0%</div>
+        <div class="kpi-sub">Net Profit ÷ Total Sales</div>
+      </div>
+    </div>
+
+    <div class="two-col two-col-asym">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Summary by Payment Mode</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="btnQuickAddDash">+ Add Entry</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Payment Mode</th>
+                <th class="num">Sales (₹)</th>
+                <th class="num">Expenses (₹)</th>
+                <th class="num">Net Flow (₹)</th>
+                <th class="center">Entries</th>
+              </tr>
+            </thead>
+            <tbody id="pmTableBody"></tbody>
+            <tfoot id="pmTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Cash vs Non-Cash Snapshot</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th class="num">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="quickStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Expenses by Category</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Expense Category</th>
+                <th class="num">Amount (₹)</th>
+                <th class="num">% Share</th>
+              </tr>
+            </thead>
+            <tbody id="expCatBody"></tbody>
+            <tfoot id="expCatFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Sales by Category</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sales Category</th>
+                <th class="num">Amount (₹)</th>
+                <th class="num">% Share</th>
+              </tr>
+            </thead>
+            <tbody id="salesCatBody"></tbody>
+            <tfoot id="salesCatFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Sales vs. Expenses by Payment Mode</h2>
+      </div>
+      <div class="card-body">
+        <div class="chart-box">
+          <canvas id="pmChart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#166534;"></span>Sales (₹)</span>
+          <span><span class="legend-dot" style="background:#991B1B;"></span>Expenses (₹)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DAILY LOG -->
+  <section id="tab-log" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Daily Sales &amp; Expense Log</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnExportCsvTop">Export CSV</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddEntryTop">+ Add Entry</button>
+        </div>
+      </div>
+
+      <div class="live-totals">
+        <div>
+          <div class="lbl">Sales (Filtered)</div>
+          <div class="val" id="logTotalSales" style="color:var(--sales-fg);">₹0.00</div>
+        </div>
+        <div>
+          <div class="lbl">Expenses (Filtered)</div>
+          <div class="val" id="logTotalExp" style="color:var(--exp-fg);">₹0.00</div>
+        </div>
+        <div>
+          <div class="lbl">Net Balance</div>
+          <div class="val" id="logTotalNet" style="color:var(--primary);">₹0.00</div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <input type="text" id="filterSearch" placeholder="Search description, category, or invoice..." />
+        </div>
+        <select id="filterType" aria-label="Filter by type">
+          <option value="ALL">All Types</option>
+          <option value="Sales">Sales Only</option>
+          <option value="Expense">Expenses Only</option>
+        </select>
+        <select id="filterMode" aria-label="Filter by payment mode">
+          <option value="ALL">All Payment Modes</option>
+        </select>
+        <input type="month" id="filterMonth" aria-label="Filter by month" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">#</th>
+              <th class="center">Date</th>
+              <th class="center">Type</th>
+              <th>Category</th>
+              <th>Party</th>
+              <th>Description</th>
+              <th class="center">Payment</th>
+              <th class="num">Sales (₹)</th>
+              <th class="num">Expense (₹)</th>
+              <th class="num">Balance (₹)</th>
+              <th>Notes</th>
+              <th class="center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody"></tbody>
+        </table>
+      </div>
+      <div id="logEmptyState" class="empty-state" style="display:none;">
+        <p style="margin:0 0 10px;">No entries match the current filter.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="btnEmptyAdd">+ Add First Entry</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MONTHLY SUMMARY -->
+  <section id="tab-monthly" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">12-Month Roll-Up</h2>
+        <div class="month-row-input">
+          <label for="startMonthInput" style="margin:0;">Start Month:</label>
+          <input type="month" id="startMonthInput" value="2026-04" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">Month</th>
+              <th class="num">Total Sales (₹)</th>
+              <th class="num">Total Expenses (₹)</th>
+              <th class="num">Net Profit / (Loss) (₹)</th>
+              <th class="num">Profit Margin</th>
+              <th class="center">Entries</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody"></tbody>
+          <tfoot id="monthlyTableFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Monthly Sales vs. Expenses</h2>
+      </div>
+      <div class="card-body">
+        <div class="chart-box">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#166534;"></span>Sales (₹)</span>
+          <span><span class="legend-dot" style="background:#991B1B;"></span>Expenses (₹)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CATEGORIES & BACKUP -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">AppLock &amp; Security</h2>
+        <button type="button" class="btn btn-outline btn-sm" id="btnOpenChangePin">Change PIN</button>
+      </div>
+      <div class="card-body" style="padding-top:6px; padding-bottom:6px;">
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Enable AppLock on Open</strong>
+            <span>Ask for your 4-digit PIN when the app opens or locks. (Default PIN: 1234)</span>
+          </div>
+          <label class="switch" aria-label="Enable AppLock">
+            <input type="checkbox" id="toggleAppLock" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <strong>Require PIN to Remove, Delete &amp; Clean All</strong>
+            <span>Protect entries, categories, payment modes, parties, and reset actions with your PIN.</span>
+          </div>
+          <label class="switch" aria-label="Require PIN for destructive actions">
+            <input type="checkbox" id="togglePinDelete" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Sales Categories</h2>
+          <button type="button" class="btn btn-danger btn-sm" id="btnCleanSalesCats">Clean All</button>
+        </div>
+        <div class="card-body">
+          <div id="salesCatsList" class="chip-list"></div>
+          <div class="add-row">
+            <input type="text" id="newSalesCat" placeholder="Add sales category..." />
+            <button type="button" class="btn btn-primary" id="btnAddSalesCat">Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Expense Categories</h2>
+          <button type="button" class="btn btn-danger btn-sm" id="btnCleanExpCats">Clean All</button>
+        </div>
+        <div class="card-body">
+          <div id="expCatsList" class="chip-list"></div>
+          <div class="add-row">
+            <input type="text" id="newExpCat" placeholder="Add expense category..." />
+            <button type="button" class="btn btn-primary" id="btnAddExpCat">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Payment Modes</h2>
+          <button type="button" class="btn btn-danger btn-sm" id="btnCleanPayModes">Clean All</button>
+        </div>
+        <div class="card-body">
+          <div id="payModesList" class="chip-list"></div>
+          <div class="add-row">
+            <input type="text" id="newPayMode" placeholder="Add payment mode..." />
+            <button type="button" class="btn btn-primary" id="btnAddPayMode">Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Parties (Customers / Vendors)</h2>
+          <button type="button" class="btn btn-danger btn-sm" id="btnCleanParties">Clean All</button>
+        </div>
+        <div class="card-body">
+          <div id="partiesList" class="chip-list"></div>
+          <div class="add-row">
+            <input type="text" id="newPartySetup" placeholder="Add party name..." />
+            <button type="button" class="btn btn-primary" id="btnAddPartySetup">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Data Backup &amp; Export</h2></div>
+      <div class="card-body">
+        <p style="margin:0 0 12px; font-size:13px; color:var(--text-muted);">
+          All entries are saved automatically inside this device's browser/app storage. Export a CSV to open in Excel, or save a JSON backup before reinstalling or updating your APK.
+        </p>
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary" id="btnExportCsv">Download CSV (Excel)</button>
+          <button type="button" class="btn btn-outline" id="btnExportJson">Save JSON Backup</button>
+          <button type="button" class="btn btn-outline" id="btnImportJsonTrigger">Restore JSON Backup</button>
+          <button type="button" class="btn btn-danger" id="btnResetAll">Reset All Data</button>
+        </div>
+        <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  Developed by <strong>Monuj Kumar</strong>
+</footer>
+
+<!-- Floating Action Button -->
+<button type="button" class="fab" id="fabAdd" aria-label="Add new entry" title="Add entry">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- Mobile Bottom Nav -->
+<nav class="bottom-nav" aria-label="Mobile navigation">
+  <button type="button" class="bnav-btn active" data-tab="dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Dashboard</span>
+  </button>
+  <button type="button" class="bnav-btn" data-tab="log">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+    <span>Daily Log</span>
+  </button>
+  <button type="button" class="bnav-btn" data-tab="monthly">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span>Monthly</span>
+  </button>
+  <button type="button" class="bnav-btn" data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Setup</span>
+  </button>
+</nav>
+
+<!-- Add / Edit Entry Modal -->
+<div class="modal-backdrop" id="entryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="entryModalTitle">Add Transaction</h3>
+      <button type="button" class="btn-icon" id="btnCloseModal" aria-label="Close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="entryForm">
+      <div class="modal-body">
+        <input type="hidden" id="entryId" />
+        <div class="form-grid">
+          <div class="form-full">
+            <label>Transaction Type</label>
+            <div class="type-toggle">
+              <button type="button" class="type-opt selected-sales" id="typeSalesBtn" data-type="Sales">Sales (+)</button>
+              <button type="button" class="type-opt" id="typeExpenseBtn" data-type="Expense">Expense (−)</button>
+            </div>
+          </div>
+          <div>
+            <label for="entryDate">Date</label>
+            <input type="date" id="entryDate" required />
+          </div>
+          <div>
+            <label for="entryAmount">Amount (₹)</label>
+            <input type="number" id="entryAmount" min="0.01" step="0.01" placeholder="0.00" required />
+          </div>
+          <div>
+            <label for="entryCategory">Category</label>
+            <select id="entryCategory" required></select>
+          </div>
+          <div>
+            <label for="entryMode">Payment Mode</label>
+            <select id="entryMode" required></select>
+          </div>
+          <div class="form-full">
+            <label for="entryParty">Party (Customer / Vendor)</label>
+            <div class="input-with-btn">
+              <select id="entryParty">
+                <option value="">-- Optional / Walk-in --</option>
+              </select>
+              <button type="button" class="btn-plus" id="btnToggleAddParty" title="Add new party" aria-label="Add new party">+</button>
+            </div>
+            <div class="inline-add-box" id="inlinePartyBox">
+              <input type="text" id="inlinePartyInput" placeholder="Enter new party name..." />
+              <button type="button" class="btn btn-primary btn-sm" id="btnSaveInlineParty">Add</button>
+            </div>
+          </div>
+          <div class="form-full">
+            <label for="entryDesc">Description / Item</label>
+            <input type="text" id="entryDesc" placeholder="e.g., Counter sale, Electricity bill" required />
+          </div>
+          <div class="form-full">
+            <label for="entryNotes">Invoice / Notes (Optional)</label>
+            <input type="text" id="entryNotes" placeholder="Invoice #, ref ID, remarks..." />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="btnCancelModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btnSaveEntry">Save Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-backdrop" id="confirmBackdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-head">
+      <h3 id="confirmTitle">Confirm Action</h3>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage" style="margin:0; font-size:14px; color:var(--text-muted);"></p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-outline" id="btnConfirmCancel">Cancel</button>
+      <button type="button" class="btn btn-danger" id="btnConfirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN Verification Modal (for protected Remove/Delete/Clean All actions) -->
+<div class="modal-backdrop" id="pinVerifyBackdrop" role="dialog" aria-modal="true" aria-labelledby="pinVerifyTitle" style="z-index:120;">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-head">
+      <h3 id="pinVerifyTitle">Enter PIN to Continue</h3>
+      <button type="button" class="btn-icon" id="btnPinVerifyClose" aria-label="Close">&times;</button>
+    </div>
+    <form id="pinVerifyForm">
+      <div class="modal-body">
+        <p id="pinVerifyMsg" style="margin:0 0 12px; font-size:13px; color:var(--text-muted);"></p>
+        <label for="pinVerifyInput">4-Digit AppLock PIN</label>
+        <input type="password" id="pinVerifyInput" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" autocomplete="off" required style="font-size:20px; letter-spacing:8px; text-align:center;" />
+        <p id="pinVerifyErr" style="margin:8px 0 0; font-size:12px; color:var(--exp-fg); min-height:16px;"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="btnPinVerifyCancel">Cancel</button>
+        <button type="submit" class="btn btn-danger">Verify &amp; Proceed</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Change PIN Modal -->
+<div class="modal-backdrop" id="changePinBackdrop" role="dialog" aria-modal="true" aria-labelledby="changePinTitle" style="z-index:120;">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-head">
+      <h3 id="changePinTitle">Change AppLock PIN</h3>
+      <button type="button" class="btn-icon" id="btnChangePinClose" aria-label="Close">&times;</button>
+    </div>
+    <form id="changePinForm">
+      <div class="modal-body">
+        <div style="display:grid; gap:12px;">
+          <div>
+            <label for="cpCurrent">Current 4-Digit PIN</label>
+            <input type="password" id="cpCurrent" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" required style="letter-spacing:6px; text-align:center; font-size:18px;" />
+          </div>
+          <div>
+            <label for="cpNew">New 4-Digit PIN</label>
+            <input type="password" id="cpNew" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" required style="letter-spacing:6px; text-align:center; font-size:18px;" />
+          </div>
+          <div>
+            <label for="cpConfirm">Confirm New PIN</label>
+            <input type="password" id="cpConfirm" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" required style="letter-spacing:6px; text-align:center; font-size:18px;" />
+          </div>
+          <p id="cpError" style="margin:0; font-size:12px; color:var(--exp-fg); min-height:16px;"></p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" id="btnChangePinCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update PIN</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- AppLock Full-Screen Overlay -->
+<div class="applock-overlay" id="appLockOverlay" role="dialog" aria-modal="true" aria-label="AppLock PIN screen">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <h2>Daily Sales &amp; Expense</h2>
+    <p>Enter your 4-digit PIN to unlock</p>
+    <div class="pin-dots" id="pinDots">
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+    </div>
+    <div class="pin-error-msg" id="lockErrorMsg"></div>
+    <div class="numpad" id="lockNumpad">
+      <button type="button" data-digit="1">1</button>
+      <button type="button" data-digit="2">2</button>
+      <button type="button" data-digit="3">3</button>
+      <button type="button" data-digit="4">4</button>
+      <button type="button" data-digit="5">5</button>
+      <button type="button" data-digit="6">6</button>
+      <button type="button" data-digit="7">7</button>
+      <button type="button" data-digit="8">8</button>
+      <button type="button" data-digit="9">9</button>
+      <button type="button" class="util" data-digit="CLEAR">Clear</button>
+      <button type="button" data-digit="0">0</button>
+      <button type="button" class="util" data-digit="DEL" aria-label="Backspace">&#9003;</button>
+    </div>
+    <div class="lock-hint" id="lockHint">Default PIN: 1234 (change in Setup)</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  var STORAGE_KEY = "daily_sales_expense_tracker_v1";
+
+  var DEFAULT_STATE = {
+    salesCategories: [
+      "Product Sales",
+      "Services",
+      "Wholesale / Bulk",
+      "Online Orders",
+      "Other Income"
+    ],
+    expenseCategories: [
+      "Stock / Purchases",
+      "Salaries & Wages",
+      "Rent & Utilities",
+      "Transport / Delivery",
+      "Packaging & Supplies",
+      "Marketing & Ads",
+      "Maintenance & Repairs",
+      "Miscellaneous"
+    ],
+    paymentModes: [
+      "Cash",
+      "UPI",
+      "Card",
+      "Bank Transfer",
+      "Credit / Due"
+    ],
+    parties: [
+      "Walk-in Customer",
+      "Main Supplier"
+    ],
+    security: {
+      appLockEnabled: false,
+      pinRequiredForDelete: true,
+      pin: "1234"
+    },
+    startMonth: "2026-04",
+    entries: [
+      {
+        id: "example_1",
+        date: "2026-12-28",
+        type: "Sales",
+        category: "Product Sales",
+        party: "Walk-in Customer",
+        description: "[Example] Counter sale",
+        paymentMode: "UPI",
+        amount: 1500,
+        notes: "EXAMPLE ROW - clear before use",
+        isExample: true
+      }
+    ]
+  };
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.entries)) {
+          return {
+            salesCategories: Array.isArray(parsed.salesCategories) && parsed.salesCategories.length ? parsed.salesCategories : clone(DEFAULT_STATE.salesCategories),
+            expenseCategories: Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length ? parsed.expenseCategories : clone(DEFAULT_STATE.expenseCategories),
+            paymentModes: Array.isArray(parsed.paymentModes) ? parsed.paymentModes : clone(DEFAULT_STATE.paymentModes),
+            parties: Array.isArray(parsed.parties) ? parsed.parties : clone(DEFAULT_STATE.parties),
+            security: {
+              appLockEnabled: Boolean(parsed.security && parsed.security.appLockEnabled),
+              pinRequiredForDelete: (parsed.security && typeof parsed.security.pinRequiredForDelete === "boolean") ? parsed.security.pinRequiredForDelete : true,
+              pin: (parsed.security && /^\d{4}$/.test(String(parsed.security.pin || ""))) ? String(parsed.security.pin) : "1234"
+            },
+            startMonth: typeof parsed.startMonth === "string" && /^\d{4}-\d{2}$/.test(parsed.startMonth) ? parsed.startMonth : "2026-04",
+            entries: parsed.entries
+          };
+        }
+      }
+    } catch (e) { /* fallback to default in-memory state */ }
+    return clone(DEFAULT_STATE);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* storage disabled/full */ }
+  }
+
+  var state = loadState();
+  var modalType = "Sales";
+  var confirmCallback = null;
+  var pinVerifyCallback = null;
+  var enteredLockPin = "";
+
+  function requirePinIfNeeded(actionTitle, actionDesc, onAllowed) {
+    if (!state.security.pinRequiredForDelete) {
+      onAllowed();
+      return;
+    }
+    pinVerifyCallback = onAllowed;
+    document.getElementById("pinVerifyTitle").textContent = actionTitle || "PIN Required";
+    document.getElementById("pinVerifyMsg").textContent = actionDesc || "Enter your 4-digit PIN to proceed.";
+    document.getElementById("pinVerifyInput").value = "";
+    document.getElementById("pinVerifyErr").textContent = "";
+    document.getElementById("pinVerifyBackdrop").classList.add("open");
+    setTimeout(function() { document.getElementById("pinVerifyInput").focus(); }, 60);
+  }
+
+  function closePinVerify() {
+    document.getElementById("pinVerifyBackdrop").classList.remove("open");
+    pinVerifyCallback = null;
+  }
+
+  function updateLockDots(isErr) {
+    var dots = document.querySelectorAll("#pinDots .pin-dot");
+    dots.forEach(function(dot, idx) {
+      dot.classList.toggle("filled", idx < enteredLockPin.length);
+      dot.classList.toggle("error", Boolean(isErr));
+    });
+  }
+
+  function openAppLock() {
+    enteredLockPin = "";
+    document.getElementById("lockErrorMsg").textContent = "";
+    document.getElementById("lockHint").style.display = state.security.pin === "1234" ? "block" : "none";
+    updateLockDots(false);
+    document.getElementById("appLockOverlay").classList.add("open");
+  }
+
+  function closeAppLock() {
+    enteredLockPin = "";
+    updateLockDots(false);
+    document.getElementById("appLockOverlay").classList.remove("open");
+  }
+
+  // Formatters
+  function formatINR(num) {
+    var n = Number(num) || 0;
+    var sign = n < 0 ? "-" : "";
+    var abs = Math.abs(n).toFixed(2);
+    var parts = abs.split(".");
+    var intPart = parts[0];
+    var decPart = parts[1];
+    // Indian numbering system grouping
+    var last3 = intPart.slice(-3);
+    var other = intPart.slice(0, -3);
+    if (other !== "") {
+      last3 = "," + last3;
+      other = other.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+    }
+    return sign + "₹" + other + last3 + "." + decPart;
+  }
+
+  function formatDateDisplay(iso) {
+    if (!iso || typeof iso !== "string") return "";
+    var p = iso.split("-");
+    if (p.length !== 3) return iso;
+    return p[2] + "-" + p[1] + "-" + p[0];
+  }
+
+  function formatPct(val) {
+    if (!isFinite(val)) return "0.0%";
+    return (val * 100).toFixed(1) + "%";
+  }
+
+  function escHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function todayISO() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(function() {
+      el.classList.remove("show");
+    }, 2200);
+  }
+
+  function openConfirm(title, message, onOk) {
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmMessage").textContent = message;
+    confirmCallback = onOk;
+    document.getElementById("confirmBackdrop").classList.add("open");
+  }
+
+  function closeConfirm() {
+    document.getElementById("confirmBackdrop").classList.remove("open");
+    confirmCallback = null;
+  }
+
+  // Tab Switching
+  function switchTab(tabName) {
+    document.querySelectorAll(".tab-panel").forEach(function(p) {
+      p.classList.toggle("active", p.id === "tab-" + tabName);
+    });
+    document.querySelectorAll("[data-tab]").forEach(function(b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tabName);
+    });
+    if (tabName === "dashboard") drawPaymentChart();
+    if (tabName === "monthly") drawMonthlyChart();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Bar Chart Renderer (Zero-dependency Canvas)
+  function drawGroupedBarChart(canvasId, labels, salesVals, expVals) {
+    var canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    var parent = canvas.parentElement;
+    var w = Math.max(260, parent.clientWidth || 320);
+    var h = Math.max(200, parent.clientHeight || 250);
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    var padLeft = 58;
+    var padRight = 14;
+    var padTop = 16;
+    var padBottom = 38;
+    var chartW = w - padLeft - padRight;
+    var chartH = h - padTop - padBottom;
+
+    var maxVal = 0;
+    for (var i = 0; i < labels.length; i++) {
+      maxVal = Math.max(maxVal, salesVals[i] || 0, expVals[i] || 0);
+    }
+    if (maxVal <= 0) maxVal = 1000;
+    // Nice ceiling
+    var mag = Math.pow(10, Math.floor(Math.log10(maxVal)));
+    var niceMax = Math.ceil(maxVal / mag) * mag;
+
+    // Gridlines & Y labels
+    ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    var steps = 4;
+    for (var s = 0; s <= steps; s++) {
+      var val = (niceMax / steps) * s;
+      var y = padTop + chartH - (chartH * s) / steps;
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(w - padRight, y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748B";
+      var labelTxt = val >= 100000 ? "₹" + (val / 100000).toFixed(1) + "L"
+                   : val >= 1000 ? "₹" + (val / 1000).toFixed(val % 1000 === 0 ? 0 : 1) + "k"
+                   : "₹" + Math.round(val);
+      ctx.fillText(labelTxt, padLeft - 6, y);
+    }
+
+    // Bars
+    var count = Math.max(1, labels.length);
+    var slotW = chartW / count;
+    var barGap = Math.min(4, slotW * 0.08);
+    var barW = Math.max(4, Math.min(26, (slotW * 0.7 - barGap) / 2));
+
+    for (var j = 0; j < labels.length; j++) {
+      var cx = padLeft + slotW * j + slotW / 2;
+      var sh = ((salesVals[j] || 0) / niceMax) * chartH;
+      var eh = ((expVals[j] || 0) / niceMax) * chartH;
+
+      // Sales bar
+      ctx.fillStyle = "#166534";
+      ctx.fillRect(cx - barW - barGap / 2, padTop + chartH - sh, barW, sh);
+
+      // Expense bar
+      ctx.fillStyle = "#991B1B";
+      ctx.fillRect(cx + barGap / 2, padTop + chartH - eh, barW, eh);
+
+      // X label
+      ctx.fillStyle = "#475569";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.font = count > 8 ? "10px -apple-system, BlinkMacSystemFont, sans-serif" : "11px -apple-system, BlinkMacSystemFont, sans-serif";
+      var xLbl = labels[j];
+      if (count > 8 && w < 460 && xLbl.length > 3) {
+        xLbl = xLbl.slice(0, 3);
+      } else if (xLbl.length > 12) {
+        xLbl = xLbl.slice(0, 11) + "…";
+      }
+      ctx.fillText(xLbl, cx, padTop + chartH + 8);
+    }
+
+    // Baseline
+    ctx.strokeStyle = "#94A3B8";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, padTop + chartH);
+    ctx.lineTo(w - padRight, padTop + chartH);
+    ctx.stroke();
+  }
+
+  var lastPmChartData = { labels: [], sales: [], exp: [] };
+  var lastMonthlyChartData = { labels: [], sales: [], exp: [] };
+
+  function drawPaymentChart() {
+    drawGroupedBarChart("pmChart", lastPmChartData.labels, lastPmChartData.sales, lastPmChartData.exp);
+  }
+  function drawMonthlyChart() {
+    drawGroupedBarChart("monthlyChart", lastMonthlyChartData.labels, lastMonthlyChartData.sales, lastMonthlyChartData.exp);
+  }
+
+  // Calculations & Rendering
+  function renderDashboard() {
+    var hasExample = state.entries.some(function(e) { return e.isExample; });
+    document.getElementById("exampleBanner").style.display = hasExample ? "flex" : "none";
+
+    var totalSales = 0, totalExp = 0, salesCount = 0, expCount = 0;
+    state.entries.forEach(function(e) {
+      var amt = Number(e.amount) || 0;
+      if (e.type === "Sales") { totalSales += amt; salesCount++; }
+      else { totalExp += amt; expCount++; }
+    });
+    var netProfit = totalSales - totalExp;
+    var margin = totalSales > 0 ? netProfit / totalSales : 0;
+
+    document.getElementById("kpiSales").textContent = formatINR(totalSales);
+    document.getElementById("kpiSalesCount").textContent = salesCount + " sales " + (salesCount === 1 ? "entry" : "entries");
+    document.getElementById("kpiExpenses").textContent = formatINR(totalExp);
+    document.getElementById("kpiExpCount").textContent = expCount + " expense " + (expCount === 1 ? "entry" : "entries");
+    var profitEl = document.getElementById("kpiProfit");
+    profitEl.textContent = formatINR(netProfit);
+    profitEl.style.color = netProfit < 0 ? "var(--exp-fg)" : "var(--primary)";
+    document.getElementById("kpiMargin").textContent = formatPct(margin);
+
+    // Payment Mode summary
+    var pmRows = [];
+    var pmLabels = [], pmSalesArr = [], pmExpArr = [];
+    var sumPmSales = 0, sumPmExp = 0, sumPmCnt = 0;
+    var pmLookup = {};
+
+    state.paymentModes.forEach(function(mode) {
+      var ms = 0, me = 0, mc = 0;
+      state.entries.forEach(function(e) {
+        if (e.paymentMode === mode) {
+          var amt = Number(e.amount) || 0;
+          if (e.type === "Sales") ms += amt;
+          else me += amt;
+          mc++;
+        }
+      });
+      pmLookup[mode] = { sales: ms, exp: me, net: ms - me };
+      sumPmSales += ms; sumPmExp += me; sumPmCnt += mc;
+      pmLabels.push(mode);
+      pmSalesArr.push(ms);
+      pmExpArr.push(me);
+      pmRows.push(
+        "<tr>" +
+          "<td><strong>" + escHtml(mode) + "</strong></td>" +
+          "<td class='num'>" + formatINR(ms) + "</td>" +
+          "<td class='num'>" + formatINR(me) + "</td>" +
+          "<td class='num' style='color:" + (ms - me < 0 ? "var(--exp-fg)" : "var(--text)") + "'>" + formatINR(ms - me) + "</td>" +
+          "<td class='center'>" + mc + "</td>" +
+        "</tr>"
+      );
+    });
+    document.getElementById("pmTableBody").innerHTML = pmRows.join("");
+    document.getElementById("pmTableFoot").innerHTML =
+      "<tr><td>Total</td><td class='num'>" + formatINR(sumPmSales) + "</td><td class='num'>" + formatINR(sumPmExp) + "</td><td class='num'>" + formatINR(sumPmSales - sumPmExp) + "</td><td class='center'>" + sumPmCnt + "</td></tr>";
+
+    lastPmChartData = { labels: pmLabels, sales: pmSalesArr, exp: pmExpArr };
+    drawPaymentChart();
+
+    // Quick stats snapshot
+    var cashNet = pmLookup["Cash"] ? pmLookup["Cash"].net : 0;
+    var upiNet = pmLookup["UPI"] ? pmLookup["UPI"].net : 0;
+    var cardBankNet = (pmLookup["Card"] ? pmLookup["Card"].net : 0) + (pmLookup["Bank Transfer"] ? pmLookup["Bank Transfer"].net : 0);
+    var creditSales = pmLookup["Credit / Due"] ? pmLookup["Credit / Due"].sales : 0;
+    var avgSale = salesCount > 0 ? totalSales / salesCount : 0;
+    var avgExp = expCount > 0 ? totalExp / expCount : 0;
+
+    document.getElementById("quickStatsBody").innerHTML = [
+      ["Cash Net Flow", cashNet],
+      ["UPI Net Flow", upiNet],
+      ["Card + Bank Net", cardBankNet],
+      ["Credit / Due Sales", creditSales],
+      ["Avg Sale Value", avgSale],
+      ["Avg Expense Value", avgExp]
+    ].map(function(pair) {
+      return "<tr><td>" + escHtml(pair[0]) + "</td><td class='num'><strong>" + formatINR(pair[1]) + "</strong></td></tr>";
+    }).join("");
+
+    // Expenses by Category
+    var expCatSum = 0;
+    var expRows = state.expenseCategories.map(function(cat) {
+      var amt = 0;
+      state.entries.forEach(function(e) {
+        if (e.type === "Expense" && e.category === cat) amt += Number(e.amount) || 0;
+      });
+      expCatSum += amt;
+      return { cat: cat, amt: amt };
+    });
+    document.getElementById("expCatBody").innerHTML = expRows.map(function(row) {
+      var share = expCatSum > 0 ? row.amt / expCatSum : 0;
+      return "<tr>" +
+        "<td>" + escHtml(row.cat) + "<div class='bar-bg'><div class='bar-fill-exp' style='width:" + (share * 100).toFixed(1) + "%'></div></div></td>" +
+        "<td class='num'>" + formatINR(row.amt) + "</td>" +
+        "<td class='num'>" + formatPct(share) + "</td>" +
+      "</tr>";
+    }).join("");
+    document.getElementById("expCatFoot").innerHTML =
+      "<tr><td>Total Expenses</td><td class='num'>" + formatINR(expCatSum) + "</td><td class='num'>" + (expCatSum > 0 ? "100.0%" : "0.0%") + "</td></tr>";
+
+    // Sales by Category
+    var salesCatSum = 0;
+    var salesRows = state.salesCategories.map(function(cat) {
+      var amt = 0;
+      state.entries.forEach(function(e) {
+        if (e.type === "Sales" && e.category === cat) amt += Number(e.amount) || 0;
+      });
+      salesCatSum += amt;
+      return { cat: cat, amt: amt };
+    });
+    document.getElementById("salesCatBody").innerHTML = salesRows.map(function(row) {
+      var share = salesCatSum > 0 ? row.amt / salesCatSum : 0;
+      return "<tr>" +
+        "<td>" + escHtml(row.cat) + "<div class='bar-bg'><div class='bar-fill-sales' style='width:" + (share * 100).toFixed(1) + "%'></div></div></td>" +
+        "<td class='num'>" + formatINR(row.amt) + "</td>" +
+        "<td class='num'>" + formatPct(share) + "</td>" +
+      "</tr>";
+    }).join("");
+    document.getElementById("salesCatFoot").innerHTML =
+      "<tr><td>Total Sales</td><td class='num'>" + formatINR(salesCatSum) + "</td><td class='num'>" + (salesCatSum > 0 ? "100.0%" : "0.0%") + "</td></tr>";
+  }
+
+  function renderFilterPaymentModes() {
+    var sel = document.getElementById("filterMode");
+    var prev = sel.value;
+    var html = "<option value='ALL'>All Payment Modes</option>";
+    state.paymentModes.forEach(function(m) {
+      html += "<option value='" + escHtml(m) + "'>" + escHtml(m) + "</option>";
+    });
+    sel.innerHTML = html;
+    if (prev && (prev === "ALL" || state.paymentModes.indexOf(prev) !== -1)) {
+      sel.value = prev;
+    }
+  }
+
+  function renderDailyLog() {
+    var search = (document.getElementById("filterSearch").value || "").trim().toLowerCase();
+    var fType = document.getElementById("filterType").value;
+    var fMode = document.getElementById("filterMode").value;
+    var fMonth = document.getElementById("filterMonth").value;
+
+    // Sort chronologically for true running balance
+    var sorted = state.entries.slice().sort(function(a, b) {
+      return (a.date || "").localeCompare(b.date || "");
+    });
+
+    var running = 0;
+    var withBalance = sorted.map(function(e, idx) {
+      var amt = Number(e.amount) || 0;
+      running += (e.type === "Sales" ? amt : -amt);
+      return { entry: e, sno: idx + 1, balance: running };
+    });
+
+    var filtered = withBalance.filter(function(item) {
+      var e = item.entry;
+      if (fType !== "ALL" && e.type !== fType) return false;
+      if (fMode !== "ALL" && e.paymentMode !== fMode) return false;
+      if (fMonth && (!e.date || e.date.slice(0, 7) !== fMonth)) return false;
+      if (search) {
+        var hay = ((e.party || "") + " " + (e.description || "") + " " + (e.category || "") + " " + (e.notes || "") + " " + (e.paymentMode || "")).toLowerCase();
+        if (hay.indexOf(search) === -1) return false;
+      }
+      return true;
+    });
+
+    var fs = 0, fe = 0;
+    filtered.forEach(function(it) {
+      var amt = Number(it.entry.amount) || 0;
+      if (it.entry.type === "Sales") fs += amt;
+      else fe += amt;
+    });
+    document.getElementById("logTotalSales").textContent = formatINR(fs);
+    document.getElementById("logTotalExp").textContent = formatINR(fe);
+    var netEl = document.getElementById("logTotalNet");
+    netEl.textContent = formatINR(fs - fe);
+    netEl.style.color = (fs - fe < 0) ? "var(--exp-fg)" : "var(--primary)";
+
+    var tbody = document.getElementById("logTableBody");
+    var empty = document.getElementById("logEmptyState");
+    if (!filtered.length) {
+      tbody.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    // Display newest first while showing true chronological running balance
+    var displayList = filtered.slice().reverse();
+    tbody.innerHTML = displayList.map(function(item) {
+      var e = item.entry;
+      var isSales = e.type === "Sales";
+      return "<tr class='" + (e.isExample ? "example-row" : "") + "'>" +
+        "<td class='center'>" + item.sno + "</td>" +
+        "<td class='center' style='white-space:nowrap;'>" + formatDateDisplay(e.date) + "</td>" +
+        "<td class='center'><span class='badge " + (isSales ? "badge-sales" : "badge-expense") + "'>" + escHtml(e.type) + "</span></td>" +
+        "<td style='white-space:nowrap;'>" + escHtml(e.category) + "</td>" +
+        "<td style='white-space:nowrap;'>" + escHtml(e.party || "—") + "</td>" +
+        "<td>" + escHtml(e.description) + "</td>" +
+        "<td class='center'><span class='badge badge-mode'>" + escHtml(e.paymentMode) + "</span></td>" +
+        "<td class='num' style='color:" + (isSales ? "var(--sales-fg)" : "var(--text-muted)") + ";'>" + (isSales ? formatINR(e.amount) : "—") + "</td>" +
+        "<td class='num' style='color:" + (!isSales ? "var(--exp-fg)" : "var(--text-muted)") + ";'>" + (!isSales ? formatINR(e.amount) : "—") + "</td>" +
+        "<td class='num' style='font-weight:600; color:" + (item.balance < 0 ? "var(--exp-fg)" : "var(--text)") + ";'>" + formatINR(item.balance) + "</td>" +
+        "<td>" + escHtml(e.notes || "") + "</td>" +
+        "<td class='center' style='white-space:nowrap;'>" +
+          "<button type='button' class='btn-icon' data-edit='" + escHtml(e.id) + "' title='Edit' aria-label='Edit'>" +
+            "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z'/></svg>" +
+          "</button>" +
+          "<button type='button' class='btn-icon del' data-del='" + escHtml(e.id) + "' title='Delete' aria-label='Delete'>" +
+            "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='3 6 5 6 21 6'/><path d='M19 6l-1 14H6L5 6'/><path d='M10 11v6'/><path d='M14 11v6'/></svg>" +
+          "</button>" +
+        "</td>" +
+      "</tr>";
+    }).join("");
+  }
+
+  var MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function renderMonthly() {
+    var startInput = document.getElementById("startMonthInput");
+    startInput.value = state.startMonth;
+    var parts = state.startMonth.split("-");
+    var sy = parseInt(parts[0], 10) || 2026;
+    var sm = (parseInt(parts[1], 10) || 4) - 1;
+
+    var rowsHtml = [];
+    var labels = [], salesArr = [], expArr = [];
+    var totS = 0, totE = 0, totCnt = 0;
+
+    for (var i = 0; i < 12; i++) {
+      var d = new Date(sy, sm + i, 1);
+      var key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      var lbl = MONTH_NAMES[d.getMonth()] + " " + d.getFullYear();
+      var shortLbl = MONTH_NAMES[d.getMonth()] + "-" + String(d.getFullYear()).slice(-2);
+
+      var ms = 0, me = 0, mc = 0;
+      state.entries.forEach(function(e) {
+        if (e.date && e.date.slice(0, 7) === key) {
+          var amt = Number(e.amount) || 0;
+          if (e.type === "Sales") ms += amt;
+          else me += amt;
+          mc++;
+        }
+      });
+      var net = ms - me;
+      var margin = ms > 0 ? net / ms : 0;
+      totS += ms; totE += me; totCnt += mc;
+      labels.push(shortLbl);
+      salesArr.push(ms);
+      expArr.push(me);
+
+      rowsHtml.push(
+        "<tr>" +
+          "<td class='center'><strong>" + lbl + "</strong></td>" +
+          "<td class='num'>" + formatINR(ms) + "</td>" +
+          "<td class='num'>" + formatINR(me) + "</td>" +
+          "<td class='num' style='color:" + (net < 0 ? "var(--exp-fg)" : "var(--text)") + ";'>" + formatINR(net) + "</td>" +
+          "<td class='num'>" + formatPct(margin) + "</td>" +
+          "<td class='center'>" + mc + "</td>" +
+        "</tr>"
+      );
+    }
+
+    document.getElementById("monthlyTableBody").innerHTML = rowsHtml.join("");
+    var totNet = totS - totE;
+    var totMargin = totS > 0 ? totNet / totS : 0;
+    document.getElementById("monthlyTableFoot").innerHTML =
+      "<tr><td class='center'>12-Month Total</td><td class='num'>" + formatINR(totS) + "</td><td class='num'>" + formatINR(totE) + "</td><td class='num'>" + formatINR(totNet) + "</td><td class='num'>" + formatPct(totMargin) + "</td><td class='center'>" + totCnt + "</td></tr>";
+
+    lastMonthlyChartData = { labels: labels, sales: salesArr, exp: expArr };
+    drawMonthlyChart();
+  }
+
+  function renderChipList(containerId, items, listKey) {
+    var el = document.getElementById(containerId);
+    el.innerHTML = items.map(function(item, idx) {
+      return "<span class='chip'>" + escHtml(item) +
+        " <button type='button' data-rm-list='" + listKey + "' data-rm-idx='" + idx + "' aria-label='Remove " + escHtml(item) + "'>&times;</button>" +
+      "</span>";
+    }).join("");
+  }
+
+  function renderSettings() {
+    renderChipList("salesCatsList", state.salesCategories, "salesCategories");
+    renderChipList("expCatsList", state.expenseCategories, "expenseCategories");
+    renderChipList("payModesList", state.paymentModes, "paymentModes");
+    renderChipList("partiesList", state.parties, "parties");
+    document.getElementById("toggleAppLock").checked = Boolean(state.security.appLockEnabled);
+    document.getElementById("togglePinDelete").checked = Boolean(state.security.pinRequiredForDelete);
+  }
+
+  function renderAll() {
+    renderFilterPaymentModes();
+    renderDashboard();
+    renderDailyLog();
+    renderMonthly();
+    renderSettings();
+  }
+
+  // Modal Logic
+  function syncModalDropdowns(selectedCat, selectedMode) {
+    var catSel = document.getElementById("entryCategory");
+    var cats = modalType === "Sales" ? state.salesCategories : state.expenseCategories;
+    catSel.innerHTML = cats.map(function(c) {
+      return "<option value='" + escHtml(c) + "'>" + escHtml(c) + "</option>";
+    }).join("");
+    if (selectedCat && cats.indexOf(selectedCat) !== -1) {
+      catSel.value = selectedCat;
+    } else if (selectedCat) {
+      catSel.innerHTML += "<option value='" + escHtml(selectedCat) + "'>" + escHtml(selectedCat) + "</option>";
+      catSel.value = selectedCat;
+    }
+
+    var modeSel = document.getElementById("entryMode");
+    modeSel.innerHTML = state.paymentModes.map(function(m) {
+      return "<option value='" + escHtml(m) + "'>" + escHtml(m) + "</option>";
+    }).join("");
+    if (selectedMode && state.paymentModes.indexOf(selectedMode) !== -1) {
+      modeSel.value = selectedMode;
+    }
+
+    var partySel = document.getElementById("entryParty");
+    var pHtml = "<option value=''>-- Optional / Walk-in --</option>";
+    state.parties.forEach(function(pt) {
+      pHtml += "<option value='" + escHtml(pt) + "'>" + escHtml(pt) + "</option>";
+    });
+    partySel.innerHTML = pHtml;
+  }
+
+  function setModalType(t, keepCat) {
+    modalType = t;
+    document.getElementById("typeSalesBtn").className = "type-opt" + (t === "Sales" ? " selected-sales" : "");
+    document.getElementById("typeExpenseBtn").className = "type-opt" + (t === "Expense" ? " selected-expense" : "");
+    syncModalDropdowns(keepCat || "", document.getElementById("entryMode").value);
+  }
+
+  function openEntryModal(entryToEdit) {
+    document.getElementById("entryModalTitle").textContent = entryToEdit ? "Edit Transaction" : "Add Transaction";
+    document.getElementById("entryId").value = entryToEdit ? entryToEdit.id : "";
+    document.getElementById("entryDate").value = entryToEdit ? entryToEdit.date : todayISO();
+    document.getElementById("entryAmount").value = entryToEdit ? entryToEdit.amount : "";
+    document.getElementById("entryDesc").value = entryToEdit ? entryToEdit.description : "";
+    document.getElementById("entryNotes").value = entryToEdit ? (entryToEdit.notes || "") : "";
+    setModalType(entryToEdit ? entryToEdit.type : "Sales", entryToEdit ? entryToEdit.category : "");
+    document.getElementById("inlinePartyBox").classList.remove("open");
+    document.getElementById("inlinePartyInput").value = "";
+    if (entryToEdit) {
+      syncModalDropdowns(entryToEdit.category, entryToEdit.paymentMode);
+      var pSel = document.getElementById("entryParty");
+      var pVal = entryToEdit.party || "";
+      if (pVal && state.parties.indexOf(pVal) === -1) {
+        pSel.innerHTML += "<option value='" + escHtml(pVal) + "'>" + escHtml(pVal) + "</option>";
+      }
+      pSel.value = pVal;
+    } else {
+      document.getElementById("entryParty").value = "";
+    }
+    document.getElementById("entryModalBackdrop").classList.add("open");
+    setTimeout(function() { document.getElementById("entryAmount").focus(); }, 60);
+  }
+
+  function closeEntryModal() {
+    document.getElementById("entryModalBackdrop").classList.remove("open");
+  }
+
+  function clearExampleRows() {
+    state.entries = state.entries.filter(function(e) { return !e.isExample; });
+    saveState();
+    renderAll();
+    showToast("Example row cleared");
+  }
+
+  // Exports
+  function triggerDownload(filename, content, mimeType) {
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 100);
+  }
+
+  function csvCell(v) {
+    var s = String(v == null ? "" : v);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function exportCSV() {
+    var sorted = state.entries.slice().sort(function(a, b) {
+      return (a.date || "").localeCompare(b.date || "");
+    });
+    var rows = [["S.No.", "Date", "Type", "Category", "Party", "Description", "Payment Mode", "Sales Amount (INR)", "Expense Amount (INR)", "Running Balance (INR)", "Invoice / Notes"]];
+    var bal = 0;
+    sorted.forEach(function(e, idx) {
+      var amt = Number(e.amount) || 0;
+      var sAmt = e.type === "Sales" ? amt : 0;
+      var eAmt = e.type === "Expense" ? amt : 0;
+      bal += sAmt - eAmt;
+      rows.push([
+        idx + 1,
+        formatDateDisplay(e.date),
+        e.type,
+        e.category,
+        e.party || "",
+        e.description,
+        e.paymentMode,
+        sAmt ? sAmt.toFixed(2) : "",
+        eAmt ? eAmt.toFixed(2) : "",
+        bal.toFixed(2),
+        e.notes || ""
+      ]);
+    });
+    var csv = "\uFEFF" + rows.map(function(r) { return r.map(csvCell).join(","); }).join("\r\n");
+    triggerDownload("daily_sales_expenses_" + todayISO() + ".csv", csv, "text/csv;charset=utf-8;");
+    showToast("CSV exported");
+  }
+
+  function exportJSON() {
+    triggerDownload("daily_sales_expense_backup_" + todayISO() + ".json", JSON.stringify(state, null, 2), "application/json");
+    showToast("JSON backup saved");
+  }
+
+  // Event Listeners
+  document.querySelectorAll("[data-tab]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      switchTab(btn.getAttribute("data-tab"));
+    });
+  });
+
+  document.getElementById("fabAdd").addEventListener("click", function() { openEntryModal(null); });
+  document.getElementById("btnQuickAddDash").addEventListener("click", function() { openEntryModal(null); });
+  document.getElementById("btnAddEntryTop").addEventListener("click", function() { openEntryModal(null); });
+  document.getElementById("btnEmptyAdd").addEventListener("click", function() { openEntryModal(null); });
+  document.getElementById("btnClearExampleDash").addEventListener("click", clearExampleRows);
+
+  document.getElementById("btnCloseModal").addEventListener("click", closeEntryModal);
+  document.getElementById("btnCancelModal").addEventListener("click", closeEntryModal);
+  document.getElementById("entryModalBackdrop").addEventListener("click", function(e) {
+    if (e.target === this) closeEntryModal();
+  });
+
+  document.getElementById("typeSalesBtn").addEventListener("click", function() { setModalType("Sales"); });
+  document.getElementById("typeExpenseBtn").addEventListener("click", function() { setModalType("Expense"); });
+
+  document.getElementById("entryForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    var id = document.getElementById("entryId").value;
+    var date = document.getElementById("entryDate").value;
+    var amount = parseFloat(document.getElementById("entryAmount").value);
+    var category = document.getElementById("entryCategory").value;
+    var paymentMode = document.getElementById("entryMode").value;
+    var party = document.getElementById("entryParty").value;
+    var description = document.getElementById("entryDesc").value.trim();
+    var notes = document.getElementById("entryNotes").value.trim();
+
+    if (!date || isNaN(amount) || amount <= 0 || !description) {
+      showToast("Please fill all required fields");
+      return;
+    }
+
+    if (id) {
+      var found = state.entries.find(function(x) { return x.id === id; });
+      if (found) {
+        found.date = date;
+        found.type = modalType;
+        found.category = category;
+        found.paymentMode = paymentMode;
+        found.party = party;
+        found.amount = Math.round(amount * 100) / 100;
+        found.description = description;
+        found.notes = notes;
+        found.isExample = false;
+      }
+      showToast("Entry updated");
+    } else {
+      state.entries.push({
+        id: "e_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+        date: date,
+        type: modalType,
+        category: category,
+        paymentMode: paymentMode,
+        party: party,
+        amount: Math.round(amount * 100) / 100,
+        description: description,
+        notes: notes,
+        isExample: false
+      });
+      showToast("Entry saved");
+    }
+
+    saveState();
+    closeEntryModal();
+    renderAll();
+  });
+
+  // Daily Log Edit/Delete delegation
+  document.getElementById("logTableBody").addEventListener("click", function(e) {
+    var editBtn = e.target.closest("[data-edit]");
+    if (editBtn) {
+      var editId = editBtn.getAttribute("data-edit");
+      var entry = state.entries.find(function(x) { return x.id === editId; });
+      if (entry) openEntryModal(entry);
+      return;
+    }
+    var delBtn = e.target.closest("[data-del]");
+    if (delBtn) {
+      var delId = delBtn.getAttribute("data-del");
+      var target = state.entries.find(function(x) { return x.id === delId; });
+      if (!target) return;
+      openConfirm("Delete Entry", "Delete \"" + target.description + "\" (" + formatINR(target.amount) + ")?", function() {
+        requirePinIfNeeded("Delete Entry", "Enter PIN to delete \"" + target.description + "\".", function() {
+          state.entries = state.entries.filter(function(x) { return x.id !== delId; });
+          saveState();
+          renderAll();
+          showToast("Entry deleted");
+        });
+      });
+    }
+  });
+
+  // Filters
+  ["filterSearch", "filterType", "filterMode", "filterMonth"].forEach(function(id) {
+    document.getElementById(id).addEventListener("input", renderDailyLog);
+    document.getElementById(id).addEventListener("change", renderDailyLog);
+  });
+
+  // Monthly Start Month
+  document.getElementById("startMonthInput").addEventListener("change", function() {
+    if (this.value && /^\d{4}-\d{2}$/.test(this.value)) {
+      state.startMonth = this.value;
+      saveState();
+      renderMonthly();
+    }
+  });
+
+  // Categories & Payment Modes management
+  function addListItem(inputId, listKey, label) {
+    var inp = document.getElementById(inputId);
+    var val = (inp.value || "").trim();
+    if (!val) return;
+    if (state[listKey].some(function(x) { return x.toLowerCase() === val.toLowerCase(); })) {
+      showToast(label + " already exists");
+      return;
+    }
+    state[listKey].push(val);
+    inp.value = "";
+    saveState();
+    renderAll();
+    showToast(label + " added");
+  }
+
+  document.getElementById("btnAddSalesCat").addEventListener("click", function() { addListItem("newSalesCat", "salesCategories", "Sales category"); });
+  document.getElementById("btnAddExpCat").addEventListener("click", function() { addListItem("newExpCat", "expenseCategories", "Expense category"); });
+  document.getElementById("btnAddPayMode").addEventListener("click", function() { addListItem("newPayMode", "paymentModes", "Payment mode"); });
+  document.getElementById("btnAddPartySetup").addEventListener("click", function() { addListItem("newPartySetup", "parties", "Party"); });
+
+  // Inline Party add (+) inside Add/Edit Entry Modal
+  document.getElementById("btnToggleAddParty").addEventListener("click", function() {
+    var box = document.getElementById("inlinePartyBox");
+    box.classList.toggle("open");
+    if (box.classList.contains("open")) {
+      document.getElementById("inlinePartyInput").focus();
+    }
+  });
+  document.getElementById("btnSaveInlineParty").addEventListener("click", function() {
+    var inp = document.getElementById("inlinePartyInput");
+    var val = (inp.value || "").trim();
+    if (!val) return;
+    if (!state.parties.some(function(x) { return x.toLowerCase() === val.toLowerCase(); })) {
+      state.parties.push(val);
+      saveState();
+      renderSettings();
+    }
+    var pSel = document.getElementById("entryParty");
+    var pHtml = "<option value=''>-- Optional / Walk-in --</option>";
+    state.parties.forEach(function(pt) {
+      pHtml += "<option value='" + escHtml(pt) + "'>" + escHtml(pt) + "</option>";
+    });
+    pSel.innerHTML = pHtml;
+    pSel.value = val;
+    inp.value = "";
+    document.getElementById("inlinePartyBox").classList.remove("open");
+    showToast("Party added & selected");
+  });
+
+  // Security toggles
+  document.getElementById("toggleAppLock").addEventListener("change", function() {
+    var nextVal = this.checked;
+    var el = this;
+    if (!nextVal && state.security.pinRequiredForDelete) {
+      el.checked = true;
+      requirePinIfNeeded("Disable AppLock", "Enter your PIN to turn off AppLock.", function() {
+        state.security.appLockEnabled = false;
+        el.checked = false;
+        saveState();
+        showToast("AppLock disabled");
+      });
+      return;
+    }
+    state.security.appLockEnabled = nextVal;
+    saveState();
+    showToast(nextVal ? "AppLock enabled (PIN: " + (state.security.pin === "1234" ? "1234" : "••••") + ")" : "AppLock disabled");
+  });
+
+  document.getElementById("togglePinDelete").addEventListener("change", function() {
+    var nextVal = this.checked;
+    var el = this;
+    if (!nextVal) {
+      el.checked = true;
+      requirePinIfNeeded("Disable PIN Check", "Enter your PIN to turn off delete/remove PIN requirement.", function() {
+        state.security.pinRequiredForDelete = false;
+        el.checked = false;
+        saveState();
+        showToast("PIN requirement turned off");
+      });
+      return;
+    }
+    state.security.pinRequiredForDelete = true;
+    saveState();
+    showToast("PIN required for remove, delete & clean all");
+  });
+
+  // Manual Lock button
+  document.getElementById("btnLockNow").addEventListener("click", function() {
+    openAppLock();
+  });
+
+  // AppLock numpad
+  document.getElementById("lockNumpad").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-digit]");
+    if (!btn) return;
+    var d = btn.getAttribute("data-digit");
+    document.getElementById("lockErrorMsg").textContent = "";
+    if (d === "CLEAR") {
+      enteredLockPin = "";
+      updateLockDots(false);
+      return;
+    }
+    if (d === "DEL") {
+      enteredLockPin = enteredLockPin.slice(0, -1);
+      updateLockDots(false);
+      return;
+    }
+    if (enteredLockPin.length < 4) {
+      enteredLockPin += d;
+      updateLockDots(false);
+    }
+    if (enteredLockPin.length === 4) {
+      if (enteredLockPin === state.security.pin) {
+        closeAppLock();
+        showToast("Unlocked");
+      } else {
+        updateLockDots(true);
+        document.getElementById("lockErrorMsg").textContent = "Incorrect PIN. Try again.";
+        setTimeout(function() {
+          enteredLockPin = "";
+          updateLockDots(false);
+        }, 420);
+      }
+    }
+  });
+
+  // PIN Verification Modal handlers
+  document.getElementById("btnPinVerifyClose").addEventListener("click", closePinVerify);
+  document.getElementById("btnPinVerifyCancel").addEventListener("click", closePinVerify);
+  document.getElementById("pinVerifyBackdrop").addEventListener("click", function(e) {
+    if (e.target === this) closePinVerify();
+  });
+  document.getElementById("pinVerifyForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    var v = (document.getElementById("pinVerifyInput").value || "").trim();
+    if (v !== state.security.pin) {
+      document.getElementById("pinVerifyErr").textContent = "Incorrect PIN. Please try again.";
+      document.getElementById("pinVerifyInput").value = "";
+      document.getElementById("pinVerifyInput").focus();
+      return;
+    }
+    var cb = pinVerifyCallback;
+    closePinVerify();
+    if (cb) cb();
+  });
+
+  // Change PIN Modal handlers
+  function closeChangePin() {
+    document.getElementById("changePinBackdrop").classList.remove("open");
+  }
+  document.getElementById("btnOpenChangePin").addEventListener("click", function() {
+    document.getElementById("cpCurrent").value = "";
+    document.getElementById("cpNew").value = "";
+    document.getElementById("cpConfirm").value = "";
+    document.getElementById("cpError").textContent = "";
+    document.getElementById("changePinBackdrop").classList.add("open");
+    setTimeout(function() { document.getElementById("cpCurrent").focus(); }, 60);
+  });
+  document.getElementById("btnChangePinClose").addEventListener("click", closeChangePin);
+  document.getElementById("btnChangePinCancel").addEventListener("click", closeChangePin);
+  document.getElementById("changePinBackdrop").addEventListener("click", function(e) {
+    if (e.target === this) closeChangePin();
+  });
+  document.getElementById("changePinForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+    var cur = (document.getElementById("cpCurrent").value || "").trim();
+    var np = (document.getElementById("cpNew").value || "").trim();
+    var conf = (document.getElementById("cpConfirm").value || "").trim();
+    var errEl = document.getElementById("cpError");
+    if (cur !== state.security.pin) {
+      errEl.textContent = "Current PIN is incorrect.";
+      return;
+    }
+    if (!/^\d{4}$/.test(np)) {
+      errEl.textContent = "New PIN must be exactly 4 digits.";
+      return;
+    }
+    if (np !== conf) {
+      errEl.textContent = "New PIN and confirmation do not match.";
+      return;
+    }
+    state.security.pin = np;
+    saveState();
+    closeChangePin();
+    showToast("PIN updated successfully");
+  });
+
+  // Remove individual category / payment mode / party (with PIN check)
+  document.getElementById("tab-settings").addEventListener("click", function(e) {
+    var rm = e.target.closest("[data-rm-list]");
+    if (!rm) return;
+    var key = rm.getAttribute("data-rm-list");
+    var idx = parseInt(rm.getAttribute("data-rm-idx"), 10);
+    var itemName = state[key][idx];
+    if (key !== "parties" && state[key].length <= 1) {
+      showToast("Keep at least one item");
+      return;
+    }
+    requirePinIfNeeded("Remove Item", "Enter PIN to remove \"" + itemName + "\".", function() {
+      state[key].splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast("Removed " + itemName);
+    });
+  });
+
+  // Clean All buttons for Categories, Payment Modes & Parties
+  function cleanAllList(listKey, title, keepDefault) {
+    requirePinIfNeeded("Clean All " + title, "Enter PIN to remove all items from " + title + ".", function() {
+      openConfirm("Clean All " + title, "Clear all current items in " + title + "?" + (keepDefault ? " One default item will remain so dropdowns keep working." : ""), function() {
+        state[listKey] = keepDefault ? [keepDefault] : [];
+        saveState();
+        renderAll();
+        showToast(title + " cleaned");
+      });
+    });
+  }
+  document.getElementById("btnCleanSalesCats").addEventListener("click", function() { cleanAllList("salesCategories", "Sales Categories", "General Sales"); });
+  document.getElementById("btnCleanExpCats").addEventListener("click", function() { cleanAllList("expenseCategories", "Expense Categories", "General Expense"); });
+  document.getElementById("btnCleanPayModes").addEventListener("click", function() { cleanAllList("paymentModes", "Payment Modes", "Cash"); });
+  document.getElementById("btnCleanParties").addEventListener("click", function() { cleanAllList("parties", "Parties", ""); });
+
+  // Export / Import / Reset
+  document.getElementById("btnExportCsv").addEventListener("click", exportCSV);
+  document.getElementById("btnExportCsvTop").addEventListener("click", exportCSV);
+  document.getElementById("btnExportJson").addEventListener("click", exportJSON);
+  document.getElementById("btnImportJsonTrigger").addEventListener("click", function() {
+    document.getElementById("importJsonInput").click();
+  });
+
+  document.getElementById("importJsonInput").addEventListener("change", function(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        var parsed = JSON.parse(evt.target.result);
+        if (!parsed || !Array.isArray(parsed.entries)) {
+          showToast("Invalid backup file");
+          return;
+        }
+        state.entries = parsed.entries;
+        if (Array.isArray(parsed.salesCategories) && parsed.salesCategories.length) state.salesCategories = parsed.salesCategories;
+        if (Array.isArray(parsed.expenseCategories) && parsed.expenseCategories.length) state.expenseCategories = parsed.expenseCategories;
+        if (Array.isArray(parsed.paymentModes) && parsed.paymentModes.length) state.paymentModes = parsed.paymentModes;
+        if (Array.isArray(parsed.parties)) state.parties = parsed.parties;
+        if (parsed.security && typeof parsed.security === "object") {
+          state.security.appLockEnabled = Boolean(parsed.security.appLockEnabled);
+          if (typeof parsed.security.pinRequiredForDelete === "boolean") state.security.pinRequiredForDelete = parsed.security.pinRequiredForDelete;
+          if (/^\d{4}$/.test(String(parsed.security.pin || ""))) state.security.pin = String(parsed.security.pin);
+        }
+        if (typeof parsed.startMonth === "string" && /^\d{4}-\d{2}$/.test(parsed.startMonth)) state.startMonth = parsed.startMonth;
+        saveState();
+        renderAll();
+        showToast("Backup restored (" + state.entries.length + " entries)");
+      } catch (err) {
+        showToast("Could not read JSON file");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("btnResetAll").addEventListener("click", function() {
+    openConfirm("Reset All Data", "This will delete all saved entries and reset categories to default. Consider saving a JSON backup first.", function() {
+      requirePinIfNeeded("Reset All Data", "Enter PIN to wipe all entries and reset defaults.", function() {
+        var keepSec = clone(state.security);
+        state = clone(DEFAULT_STATE);
+        state.security = keepSec;
+        state.entries = [];
+        saveState();
+        renderAll();
+        showToast("All data cleared");
+      });
+    });
+  });
+
+  document.getElementById("btnConfirmCancel").addEventListener("click", closeConfirm);
+  document.getElementById("confirmBackdrop").addEventListener("click", function(e) {
+    if (e.target === this) closeConfirm();
+  });
+  document.getElementById("btnConfirmOk").addEventListener("click", function() {
+    var cb = confirmCallback;
+    closeConfirm();
+    if (cb) cb();
+  });
+
+  // Resize redraw
+  window.addEventListener("resize", function() {
+    if (document.getElementById("tab-dashboard").classList.contains("active")) drawPaymentChart();
+    if (document.getElementById("tab-monthly").classList.contains("active")) drawMonthlyChart();
+  });
+
+  // Init
+  renderAll();
+  if (state.security.appLockEnabled) { openAppLock(); }
+})();
+</script>
+</body>
+</html>
